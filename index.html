@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>电商用户行为分析项目</title>
+    <style>
+        body { font-family: "微软雅黑", sans-serif; max-width: 1000px; margin: 20px auto; padding: 0 20px; background: #f9f9f9; }
+        h1 { color: #2c3e50; text-align: center; border-bottom: 2px solid #eee; padding-bottom: 10px; }
+        h2 { color: #34495e; border-bottom: 1px solid #eee; padding-bottom: 5px; margin-top: 30px; }
+        img { max-width: 100%; margin: 10px 0; border: 1px solid #ddd; border-radius: 4px; }
+        pre { background: #fff; padding: 15px; overflow-x: auto; border-radius: 4px; border: 1px solid #eee; }
+        .conclusion { background: #fff; padding: 15px; border-radius: 4px; border: 1px solid #eee; }
+    </style>
+</head>
+<body>
+    <h1>电商用户行为分析项目</h1>
+
+    <h2>一、项目背景</h2>
+    <p>基于淘宝千万级用户行为数据（1010万条），完成数据清洗、SQL 指标计算、Python 可视化，分析用户活跃度、转化漏斗与购买时段，为电商平台运营提供数据支持。</p>
+
+    <h2>二、数据清洗（Python）</h2>
+    <p>使用Pandas分块读取千万级数据，完成去重、缺失值处理、时间格式转换与数据类型压缩，清洗覆盖率97%+，确保数据质量。</p>
+
+    <h2>三、核心 SQL 业务指标</h2>
+    <pre>
+-- 1. 每日用户活跃度（PV/UV）
+SELECT 
+    CAST(timestamp AS DATE) AS dt,
+    COUNT(*) AS pv_count,
+    COUNT(DISTINCT user_id) AS uv_count
+FROM user_behavior
+WHERE behavior_type = 'pv'
+GROUP BY CAST(timestamp AS DATE)
+ORDER BY dt;
+
+-- 2. 用户行为转化漏斗
+SELECT 
+    behavior_type,
+    COUNT(DISTINCT user_id) AS user_count,
+    ROUND(COUNT(DISTINCT user_id) * 100.0 / 
+          (SELECT COUNT(DISTINCT user_id) FROM user_behavior WHERE behavior_type = 'pv'), 2) AS conversion_rate
+FROM user_behavior
+GROUP BY behavior_type
+ORDER BY 
+    CASE behavior_type WHEN 'pv' THEN 1 WHEN 'cart' THEN 2 WHEN 'fav' THEN 3 WHEN 'buy' THEN 4 END;
+
+-- 3. 热门商品Top10（按购买量排序）
+SELECT TOP 10
+    item_id,
+    COUNT(CASE WHEN behavior_type = 'buy' THEN 1 END) AS buy_count,
+    COUNT(CASE WHEN behavior_type IN ('cart', 'fav') THEN 1 END) AS interact_count
+FROM user_behavior
+GROUP BY item_id
+ORDER BY buy_count DESC;
+    </pre>
+
+    <h2>四、可视化分析图表（Python Matplotlib）</h2>
+    <p>项目核心可视化成果，包含用户行为分布、活跃度趋势、转化漏斗与购买时段分析：</p>
+    <img src="电商用户行为分析图表.png" alt="电商用户行为分析图表">
+
+    <h2>五、项目结论与运营建议</h2>
+    <div class="conclusion">
+        <ul>
+            <li><strong>用户活跃度</strong>：数据集中在11月26-27日，用户行为量在27日大幅增长，平台活动带来明显流量提升。</li>
+            <li><strong>转化路径优化</strong>：用户从浏览到购买的转化率为2.25%，漏斗流失主要发生在浏览→购买环节，可通过加购/收藏引导、优惠提醒提升转化。</li>
+            <li><strong>运营策略建议</strong>：用户活跃高峰集中在晚间，可重点投放活动；热门商品集中在少数类目，可针对性补货与营销。</li>
+        </ul>
+    </div>
+</body>
+</html>
